@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdn.jsdelivr.net/sockjs/1.1.4/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+</head>
+<body>
+     <div>
+        <!-- <button onclick="connect()">Connect</button> -->
+     </div>
+
+     <div>
+        <input type="text" id="name" placeholder="name">
+        <input id="message" placeholder="message">
+        <button onclick="submit()">Submit</button>
+     </div>
+
+     <ul id="list">
+     </ul>
+
+     <script>
+         var stompClient = null;
+
+         document.addEventListener("DOMContentLoaded", function(){
+            connect();
+         });
+
+         function connect(){
+            const socket = new SockJS("http://localhost:8222/wb")
+            stompClient = Stomp.over(socket);
+            stompClient.connect({}, function(){
+                console.log("connected");
+                stompClient.subscribe("/topic/rideRequest/962f274c-d798-4af9-9c86-9f79857326f4", function(data){
+                  const bookingId=JSON.parse(data.body).bookingId;
+                    const response = confirm(`New ride request received from Passenger:  ${JSON.parse(data.body).passengerId}. Do you want to accept?`);
+                    if(response){
+                            // Driver accepted
+                                const id = prompt("Enter the rider id to accept the request:");
+                                          stompClient.send(`/app/rideResponse/${id}`, {}, JSON.stringify({ response: true, bookingId, reason: null }));
+                    } else {
+                            // Driver rejected — also need to handle the false branch
+                                const reason = prompt("Enter reason for rejection:");
+                                stompClient.send(`/app/rideResponse/${id}`, {}, JSON.stringify({ response: false, bookingId, reason: reason }));
+                    }
+               });
+            });
+         }
+
+         function submit(){
+            const name = document.getElementById("name").value;
+            const message=document.getElementById("message").value;
+            // stompClient.send("/app/ping", {}, JSON.stringify({data :name}));
+            stompClient.send("/app/chat/123", {}, JSON.stringify({name,message}));
+         }
+     </script>
+</body>
+</html>
